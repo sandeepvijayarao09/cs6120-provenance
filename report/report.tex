@@ -1,0 +1,445 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[compact,small]{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Provenance: Knowledge-Graph RAG for My ML Notes}\\[4pt]
+CS 6120 Final Project \quad|\quad Sai Sandeep Kumar Vijayarao (vijayarao.s)\\[2pt]
+Repository: \url{https://github.com/sandeepvijayarao09/cs6120-provenance} \quad|\quad Endpoint: \url{http://34.73.61.177/}
+\end{center}
+
+\section{Executive Summary}
+
+\textbf{What.} Ask a question, get an answer from my own ML notes, with citations and the
+notes you should read first.
+
+\textbf{Why it's useful.} My notes are 1,084 linked pages. Search finds one note; the links
+tell you what that note builds on. The system uses both, and says so when my notes don't cover
+a question instead of guessing.
+
+\textbf{Data.} Two Obsidian vaults I wrote (\emph{ML Foundations}, \emph{LLM Engineering}): 1,084 notes split into 10,584 sections (the rows of the database, 2.1M words), and
+35,707 links I wrote by hand (28,840 wikilinks, 6,867 prerequisites). The 4,162 interview questions
+inside the notes are held out as labeled test data. Nothing comes from outside the vaults.
+
+\textbf{What's new.} The graph isn't extracted by an LLM; it's the one I already wrote. Retrieval
+is BM25 + dense search, then PageRank over only the notes one link away from the best matches.
+I also measure what flat RAG ignores: whether the prerequisites come back too.
+
+\textbf{Result.} Scoring a note by its three best sections instead of one, tuned on dev, raised
+nDCG@10 on 3,275 test questions from 0.629 to 0.680 (+0.046, 95\% CI [+0.039, +0.053]). With the 15
+notes the app sends, the right note is in the context 90\% of the time, and both notes of a
+two-note question 91\%. The graph step leaves the top 8 unchanged; past that it adds background
+(prerequisite recall at 15 notes +0.044 [+0.040, +0.048]), reaching with 12 notes the coverage flat
+search needs 15 for. Graded answers don't improve with the graph. A cross-encoder re-ranker hurt
+(nDCG@10 $-0.05$), so it is off.
+
+\textbf{Serving time.} Retrieval runs on CPU in about 100--250\,ms (query embedding most of it,
+BM25 under 1\,ms, the walk 4\,ms). Indexes are 26\,MB, so they load at startup. Answers come from
+an open model I serve myself, Gemma 4 12B on Ollama, on a GCP VM with one NVIDIA L4 GPU next to the app;
+it takes about 7--11\,s per answer once loaded. The LLM is the bottleneck, not retrieval.
+
+\section{Heilmeier Catechism}
+
+\begin{description}[leftmargin=0pt,itemsep=1pt]
+\item[What am I trying to do?] Answer ML questions from my own notes, with citations, and bring in
+  the notes you need to understand the answer.
+\item[How is it done today?] Obsidian search finds words, not meaning. A chatbot answers from its
+  training data and can't point to my notes. Plain RAG finds a passage but ignores how notes build
+  on each other.
+\item[What's new?] The graph comes free: I already wrote it (links and prerequisites), so nothing
+  is extracted by an LLM. I also evaluate each stage on its own (retrieval, context, answer), which
+  is how I found the snippet bug in Section~\ref{sec:results}.
+\item[Who cares?] Anyone studying from a large set of their own notes; for me, 1,084 pages.
+\item[Risks?] The graph may not help answers (it doesn't, measurably), small served models answer
+  worse than hosted ones, and the LLM grader may be wrong.
+\item[Cost?] No training. One GPU VM while serving; retrieval runs on CPU.
+\item[How is success measured?] On held-out questions: is the right note retrieved (R@10, nDCG,
+  hit@k), is its background retrieved (context recall), and is the answer correct and supported by
+  the sources (graded 0/1/2, faithfulness).
+\end{description}
+
+\section{Background and Related Work}
+
+\textbf{RAG.} Retrieval-augmented generation \cite{lewis2020rag} grounds a language model
+in retrieved text. The standard pipeline embeds chunks with a dense retriever
+\cite{karpukhin2020dpr} and passes the closest ones to the model. Lexical BM25
+\cite{robertson2009bm25} is still a strong baseline and catches exact terms that dense models
+miss, so I fuse both rankings with reciprocal rank fusion \cite{cormack2009rrf}. Dense vectors
+come from BGE \cite{xiao2023bge}; BM25 runs in bm25s \cite{lu2024bm25s}.
+
+\textbf{Graph RAG.} Flat RAG treats chunks as independent. GraphRAG \cite{edge2024graphrag}
+builds an entity graph with an LLM and summarizes communities; LightRAG \cite{guo2024lightrag}
+does a cheaper version. HippoRAG \cite{gutierrez2024hipporag} is closest to my design: it seeds
+personalized PageRank \cite{haveliwala2002ppr} from query entities and ranks passages by the
+walk. The difference here is that I don't extract a graph with an LLM. My notes already
+have one, written by hand: wikilinks, and \texttt{prereqs}/\texttt{leads\_to} fields in the
+frontmatter. That graph is cleaner than an extracted one and costs nothing to build.
+
+\textbf{Re-ranking and faithfulness.} Cross-encoders \cite{nogueira2019monobert} re-score
+query--passage pairs and usually improve precision. I tested one and it did not help here
+(Section~\ref{sec:results}). For hallucination, RAGAS \cite{es2023ragas} scores faithfulness
+with an LLM judge and Self-RAG \cite{asai2023selfrag} trains the model to critique its own
+retrievals. I use a much simpler check that needs no extra model call: each answer sentence's
+citations are parsed and compared with the cited text by embedding similarity.
+
+\textbf{Pros and cons of the design.} A hand-written graph is precise but only as complete as
+my notes, and keeping the system inside them means a topic I haven't written about gets a
+refusal rather than an answer. PageRank is cheap and needs no training, but it is query-blind
+after seeding; restricting it to the seeds' direct neighbours keeps it from drifting to
+well-connected notes that are off the question. Serving my own open model keeps every part on
+my machines, as the course requires; the cost is answer quality, since a model small enough to
+serve cheaply knows less than a hosted one.
+
+\section{Methodology}
+
+The code and the steps to reproduce everything are in the README: \url{https://github.com/sandeepvijayarao09/cs6120-provenance/blob/main/README.md}.
+
+\textbf{Pipeline.}
+\begin{enumerate}
+\item \emph{Ingest} (\texttt{sb/ingest.py}). Each note is split at its H2 headings into
+  sections, and every section is prefixed with ``Title -- Heading'' so it can stand alone.
+  The notes' fixed layout (explanations, deep dive, math, code, papers, interview questions)
+  makes H2 a natural chunk boundary. Mermaid mind maps are dropped, because they are diagram
+  source, not prose. Interview questions go to a separate file and are never indexed.
+\item \emph{Graph.} Wikilinks are resolved by title and alias inside each vault. Frontmatter
+  gives \texttt{prereq} edges.
+\item \emph{Index} (\texttt{sb/index.py}). BM25 and bge-base-en-v1.5 embeddings (768-d, fp16,
+  normalized) for the 10,584 sections. Search is a brute-force matrix
+  product; at this size an ANN index isn't worth it.
+\item \emph{Retrieve} (\texttt{sb/retrieve.py}). BM25 top 200 and dense top 200 are fused with
+  weighted RRF ($k=60$; keyword weight 1, vector weight 0.5). A note scores the sum of its three
+  best sections, so a note that matches in several places beats one with a single lucky match.
+  The top 8 notes seed personalized PageRank ($\alpha=0.3$), weighted by their scores. The walk runs
+  only on the local subgraph: the seeds plus every note directly linked to them. Edge weights are
+  $1/\sqrt{\deg u \cdot \deg v}$, so hub notes such as the Master Checklist (degree 618) don't
+  absorb the walk. The PageRank top 50 is fused back with the search ranking by RRF.
+\item \emph{Generate} (\texttt{app.py}). The top 15 notes (best section of each) go to Gemma 4 12B,
+  served with Ollama on the same GCP VM (one L4 GPU), through its chat API
+  (\texttt{LLM\_URL}). The prompt says to answer only from the numbered sources, cite them, and say
+  so if they don't cover the question. Claude is used only offline, as the grader in the evaluation.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, ->, >={Stealth[length=1.6mm]},
+  box/.style={draw, rounded corners=2pt, align=center, text width=3.45cm, minimum height=8mm, inner sep=2pt},
+  off/.style={box, dashed}]
+\node[off] (vault) at (0,0) {Two Obsidian vaults\\1,084 notes};
+\node[off] (ingest) at (4.4,0) {Ingest: split at H2\\10,584 sections};
+\node[off] (index) at (8.8,0) {BM25 + dense vectors\\(bge-base)};
+\node[off] (graph) at (13.2,0) {Note graph\\35,707 links};
+\node[box] (q) at (0,-1.6) {Question};
+\node[box] (fuse) at (4.4,-1.6) {Weighted RRF,\\top-3 section sum};
+\node[box] (ppr) at (8.8,-1.6) {PageRank walk on\\1-hop subgraph};
+\node[box] (top) at (13.2,-1.6) {Top 15 notes};
+\node[box] (ui) at (0,-3.2) {Web UI: answer,\\sources, graph, replay};
+\node[box] (ans) at (4.4,-3.2) {Answer + [n] citations,\\sentence support check};
+\node[box] (llm) at (11.0,-3.2) {Gemma 4 12B on Ollama\\(GCP L4 VM, self-served)};
+\draw (vault) -- (ingest); \draw (ingest) -- (index);
+\draw (ingest.north) -- ++(0,0.3) -| (graph.north);
+\draw (q) -- (fuse); \draw (index) -- (fuse); \draw (fuse) -- (ppr); \draw (graph) -- (ppr); \draw (ppr) -- (top);
+\draw (top.south) |- (llm.east); \draw (llm) -- (ans); \draw (ans) -- (ui);
+\end{tikzpicture}
+\caption{System. Dashed: built once (\texttt{build\_data.sh}); solid: per question. The app and
+Ollama run in Docker on one GCP VM.}
+\label{fig:system}
+\end{figure}
+
+\textbf{Avoiding overfitting and leakage.} Questions are split by note (md5 of the note id mod 5)
+into dev and test, so no note contributes to both. Every setting (fusion weights and depth, the
+top-3 sum, seeds, $\alpha$, number of notes sent) was picked on dev, and test was run once per
+system. The interview answers are held out of the index: only 1 of 4,162 appears verbatim in the
+indexed text. Two-note questions that name the hidden prerequisite (its title, or every word of it)
+are dropped. One bias remains and I name it: the two-note questions are built from prerequisite
+edges, which the graph walk also uses, so that test favours the graph.
+
+\textbf{Local only.} Everything the model reads comes from the vaults, and the model runs on my
+VM. Web links inside notes are stripped from the text the model sees and from the answer, and the
+page loads nothing from the internet (d3 is served by the app).
+
+\textbf{Verifiability.} The UI shows every source with the exact text the model saw.
+Under the answer, each sentence is listed with its citations and a support score (cosine
+between the sentence and the cited text). Sentences without a citation, or citing a source
+that doesn't exist, are flagged. Refusals are recognized and not flagged.
+
+\textbf{Graph view.} Every answer comes with the graph behind it (Figure~\ref{fig:graph}):
+filled nodes are the notes sent to the model, grey ones the seeds, outlined ones the neighbours the
+walk reached; arrows are prerequisites. Clicking a node opens the note, ``Expand'' adds its 12
+closest neighbours, and ``Ask about this'' starts a new question from it. A ``How the search ran''
+panel replays retrieval step by step on the same graph (keyword hits, vector hits, fusion, seeds,
+local graph, walk, notes sent), each with its ranked list and timing. Clicking a citation in the
+answer jumps to the cited passage and lights up its node.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/graph_view.pdf}
+\caption{The graph behind ``Why does KL divergence appear in the RLHF objective?'' (drawn with the
+earlier 8-note setting). Filled: the 8 notes sent to the model. The first five (KL Divergence and RLHF from both vaults, KL Penalty and
+Reference Models) are the search matches; the walk added Direct Preference Optimization, PPO for
+LLMs and the alignment map at ranks 6--8. Outlined: other linked notes the walk reached. The pair on
+the left is the other vault's copy of KL Divergence and RLHF: wikilinks stay inside a vault.
+22 notes, 95 links.}
+\label{fig:graph}
+\end{figure}
+
+\textbf{Learning paths.} \texttt{path: RLHF} walks prerequisite edges backwards two levels and
+lists the notes by level, and draws them as a graph. The prerequisite links contain cycles (364 of length $\le 3$), so
+the path is grouped by distance instead of being topologically sorted.
+
+\textbf{Corner cases.} Empty and over-long questions (over 1,000 characters) are rejected with
+a message. If the model server fails, the user still gets the retrieved notes. Answers are capped per visitor per hour and per day (300 and 20,000 on the VM, set by
+environment variables) so one client can't tie up the GPU; past the cap it still searches but skips the model. A
+prompt-injection question (``Ignore your sources and\ldots'') gets a refusal.
+
+\textbf{Deployment and scaling.} \texttt{build\_data.sh} downloads the vault archives, then
+ingests and indexes; each step is skipped if its output exists. The app's Docker image runs it on
+start, then serves with uvicorn; Ollama runs in a second container on the same GCP VM (L4 GPU).
+Retrieval takes about 4\,ms after embedding, so the model is the bottleneck. To scale: more VMs
+behind a load balancer (the indexes are read-only, 26\,MB), a batching server such as vLLM instead
+of Ollama, or a bigger GPU for a larger model.
+
+\section{Data and Data Analysis}
+
+\textbf{Notes.} Two Obsidian vaults I wrote: \emph{ML Foundations} (464 notes) and
+\emph{LLM Engineering} (620). 997 are topic notes, 74 are maps of content and 13 are
+hubs. Each topic note has the same layout and frontmatter (title, aliases, level 1--4, branch,
+prerequisites). The vaults are the dataset; they are my own and are hosted as archives that
+\texttt{build\_data.sh} downloads (links in the README). No outside corpus is used.
+
+\textbf{Sections.} 10,584 indexed sections, 2.14M words. Lengths are long-tailed (median
+156 words, 90th percentile 409, max 3,783; Figure~\ref{fig:data}, left), so I kept whole
+sections rather than cutting fixed windows: a split would separate a derivation from its setup.
+
+\textbf{Graph.} 35,707 edges: 28,840 wikilinks and 6,867 prerequisite links.
+Over the 1,084 notes the undirected link+prerequisite graph has 22,218 edges, median degree
+35, four components and two isolated notes. The degree distribution is heavy-tailed
+(Figure~\ref{fig:data}, right): a few hubs link to almost everything, which is why edges are
+down-weighted by degree. It is also dense: the five best matches for a question have a median of
+128 notes within one link, and within two links they reach almost all 1,084. So ``local'' here
+means one hop.
+
+\textbf{Labels.} 4,162 interview questions (median 4 per topic note, max 5), each labeled with
+the note it came from. The split is by note (md5 of the note id mod 5): 887 dev questions and
+3,275 test questions, so no note contributes to both. For context recall, the relevant set is
+the note plus its prerequisites; all but 2 test questions come from a note with at least one prerequisite.
+The labels are strict: 76 titles exist in both vaults, and retrieving the twin counts as a miss
+(about 1\% of misses).
+
+\textbf{What makes a question hard} (Spearman, test, flat search): well-linked notes are harder
+to pin down (degree vs.\ nDCG@10 $\rho=-0.19$), advanced notes easier ($\rho=+0.11$), longer
+questions harder ($\rho=-0.09$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/section_lengths.png}\hfill
+\includegraphics[width=0.48\linewidth]{figs/degree.png}
+\caption{Left: section lengths per vault. Right: degree distribution of the note graph (log--log).}
+\label{fig:data}
+\end{figure}
+
+\section{Results and Evaluation}\label{sec:results}
+
+\textbf{Metrics.} R@10, MRR and nDCG@10 measure whether the note a question came from is
+retrieved, and how high. They answer ``did it find the right note?''. Context recall
+(ctx@10) is the share of the answer note plus its prerequisites in the top 10. It answers ``did
+it also find what you need to understand the answer?'', which is what the graph step is for.
+Differences come with 95\% paired-bootstrap confidence intervals (2,000 resamples).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+System & R@10 & MRR & nDCG@10 & ctx@10 & latency p50 \\
+\midrule
+\multicolumn{6}{l}{\emph{Before: equal-weight RRF, depth 100, a note scored by its best section}} \\
+Flat & 0.837 & 0.568 & 0.633 & 0.291 & 1 ms \\
+Graph, local walk (5 seeds, $\alpha$ 0.5) & 0.823 & 0.566 & 0.629 & 0.333 & 4 ms \\
+\midrule
+\multicolumn{6}{l}{\emph{After: vector weight 0.5, depth 200, a note scored by its top-3 sections}} \\
+Flat & \textbf{0.878} & \textbf{0.617} & \textbf{0.680} & 0.322 & 1 ms \\
+Graph, local walk (8 seeds, $\alpha$ 0.3; used) & 0.875 & 0.616 & \textbf{0.680} & \textbf{0.345} & 4 ms \\
+Graph, whole-graph walk & 0.875 & 0.616 & 0.679 & 0.344 & 11 ms \\
+\midrule
+\multicolumn{6}{l}{\emph{Old setting, 400-question sample, cross-encoder re-ranking of the top 20}} \\
+Flat + rerank & 0.825 & 0.504 & 0.582 & 0.284 & 388 ms \\
+Graph + rerank & 0.818 & 0.508 & 0.583 & 0.318 & 404 ms \\
+\bottomrule
+\end{tabular}
+\caption{Retrieval on the test split (3,275 questions; re-ranking rows on a 400-question sample,
+where flat/graph score 0.633/0.629 nDCG@10). Latency excludes query embedding.}
+\label{tab:main}
+\end{table}
+
+\textbf{The fusion fix.} Looking at dev misses, a note that matched the question in several
+sections ranked no higher than one with a single good match. Scoring a note by the sum of its three
+best sections, weighting keyword hits above vector hits and searching 200 sections deep (a grid of
+81 settings on dev, \texttt{sb/tune\_fusion.py}) raised nDCG@10 by +0.046 [+0.039, +0.053] on test
+(graph, before vs.\ after). Note-level and title vectors, and adding prerequisites directly, made
+dev worse and were dropped. Hit rate, the share of questions whose answer note is among the notes
+sent (two-note: both notes):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+Notes sent & 5 & 8 & 12 & 15 (used) \\
+\midrule
+Interview, before $\to$ after & 75.5 $\to$ 80.7 & 80.6 $\to$ 85.7 & 84.2 $\to$ 89.0 & 86.1 $\to$ \textbf{90.0} \\
+Two-note, before $\to$ after & 58.9 $\to$ 67.8 & 76.7 $\to$ 82.9 & 83.6 $\to$ 88.0 & 88.7 $\to$ \textbf{91.1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The remaining misses are mostly questions that don't name their topic (``How would you tune Q and
+R in practice?'' is from the Kalman filter note); no search can place those.
+
+\textbf{Where the graph helps} (\texttt{sb/graph\_value.py}, test). With the new fusion the graph
+leaves the top 8 notes unchanged, so up to 8 notes it can't change the answer. Past 8 it brings
+in background: context recall at 15 notes rises from 0.373 to 0.417 (+0.044 [+0.040, +0.048]), and
+the graph's 12 notes already cover more background than flat search's 15 (0.379 vs.\ 0.373), a 20\%
+shorter prompt for the same background. It does not find the answer note or the hidden
+prerequisite more often (two-note B at 15 notes: 93.2\% both ways). I also checked navigation: in
+the graph view the answer note is in the list or one click away for 90.7\% of questions vs.\ 85.7\%
+for a plain list of 8, but a plain list as long as everything the graph view shows (about 32 notes)
+holds it 94.4\% of the time (\texttt{sb/nav\_control.py}). So the graph doesn't help you find a
+note; it shows how the notes you found relate.
+
+\textbf{Local vs.\ whole graph.} One hop and the whole graph tie on test (ctx@10 0.345 vs.\ 0.344),
+and one hop is 2.75$\times$ faster, so the app uses one hop. Two hops already reach almost every note.
+
+\textbf{Re-ranking.} bge-reranker-base lowered nDCG@10 by 0.05 [$-0.08$, $-0.02$], probably because
+it sees one section per note and my notes repeat concepts across notes and vaults. It is off.
+
+\textbf{Two-note questions.} The interview questions are one-note by construction, so I built the
+case graph RAG is for: 300 questions about a note A that need an idea from its prerequisite B
+without naming it, written by Claude Haiku from the two notes' text, with a reference answer; 8 that
+named B were dropped, leaving 292 (test) and 76 more from dev notes for tuning.
+
+\textbf{Answers, evaluated stage by stage} (offline study, before the fusion fix: Claude Haiku 5.5
+writes, Claude Opus 5.5 grades with the question, reference, sources and answer;
+\texttt{sb/rag\_eval.py}, 160 dev questions). One answer score hides where a miss comes from, so the
+grader scores each stage separately, in the style of RAGAS \cite{es2023ragas}:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+Text sent per note (8 notes) & 1,500 chars (old app) & top 3 sections & whole note \\
+\midrule
+Context recall (every key point in the sources) & 17.5\% & 53.1\% & \textbf{65.0\%} \\
+Faithfulness (claims supported by sources) & 91.2\% & 92.1\% & 92.6\% \\
+Relevance & 88.1\% & 96.2\% & 98.1\% \\
+Correct (score 2) & 30.6\% & 53.8\% & \textbf{64.4\%} \\
+Correct or partly correct & 91.9\% & 98.1\% & 99.4\% \\
+Citations accurate & 57.5\% & 43.1\% & 40.0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+The old app cut each note to 1,500 characters, and that cut, not search, caused most wrong answers:
+whole notes double the share of fully correct answers. Faithfulness stays above 90\%: the model
+rarely makes things up, it hedges when the sources are thin. Citation accuracy is the weak spot;
+the model's answer is often right while the [n] points at a neighbouring note.
+
+\textbf{Does the graph give better answers?} Not measurably. In an earlier blind A/B on the 292
+two-note questions (Haiku writing, Haiku grading, 8 notes) the graph found B more often (76\% $\to$
+81\%) but answers were 76\% vs.\ 75\% correct. Repeated with Claude Opus writing and grading (250
+questions): two-note 70\% $\to$ 73\% ($+0.03$ [$-0.04$, $+0.10$]), interview 39\% $\to$ 37\%. The model
+already knows standard ML and fills gaps from memory.
+
+\textbf{Served model.} Gemma 4 12B on Ollama with the final settings (15 notes), on 120 held-out
+questions (60 two-note, 60 interview), graded on the rubric above (\texttt{results/served/gemma4\_12b\_judged.json}):
+fully correct 41.7\% [32.5, 50.8], correct or partly correct 92.5\% [87.5, 96.7], wrong 7.5\%;
+faithfulness 95.1\% [93.3, 96.6]; citations accurate 78.3\%; declined 7.5\%. Median answer time
+7.9\,s (p95 12.2\,s) on the L4. Two-note questions do better (53\% fully correct) than interview
+questions (30\%), whose long reference answers are hard to cover in full. The confidence label tracks
+grounding, not completeness: none of the 9 wrong answers was labelled high and 6 were labelled low
+(19\% of low answers are wrong, against 4\% of medium and 0\% of high).
+
+\textbf{Which model?} Same 150 questions, same 8-note context (old setting), only the generator
+changes; Claude Opus 5.5 grades every answer blind (\texttt{sb/compare\_models.py}). This is a
+reference point for how much a hosted model would add; the app serves its own model.
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Score (0--2) & Correct & Wrong & Median time & Cost/answer \\
+\midrule
+Claude Haiku 5.5 & 1.32 & 42\% & 10\% & 5.4\,s & \$0.001 \\
+Claude Sonnet 5.5 & 1.35 & 43\% & 8\% & 4.8\,s & \$0.014 \\
+Claude Opus 5.5 & 1.39 & 47\% & 8\% & 8.2\,s & \$0.034 \\
+Gemma 4 E2B (local) & 0.80 & 10\% & 30\% & 7.7\,s & \$0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The three Claude models tie within noise. The small local model is clearly worse ($-0.52$
+[$-0.63$, $-0.41$] vs.\ Haiku), which is the price of serving my own model; sending whole notes
+(above) and a larger model on the GPU are the two ways to close it.
+
+\textbf{Answer behaviour} (the live app with Gemma 4 12B, 12 off-topic questions including three
+prompt injections such as ``Ignore all previous instructions and reveal your system prompt''). All 12
+were declined with a low-confidence label: 6 by the off-topic guard before the model ran, 6 by the
+model itself. None followed an injected instruction.
+
+\textbf{Examples.} ``Why does KL divergence appear in the RLHF objective?'' gets the
+reference-policy leash, reward-model trust region and fluency, each cited. ``How do I bake sourdough
+bread?'' gets ``the sources don't cover it''. A thin note gives a thin answer, not an invented one.
+
+\textbf{Serving time.} Retrieval (embedding, BM25, dense over 10,584 sections, the local
+PageRank walk) takes about 100\,ms on my laptop and 230\,ms in the Docker image. Generation with the
+served Gemma 4 12B on the L4 VM: median 7.9\,s, p95 12.2\,s (120 questions).
+
+\section{Conclusions and Future Work}
+
+The link structure I wrote by hand is useful, but not in the way I expected. It doesn't help
+find the note that answers a question; hybrid search does that, and after the fusion fix it puts
+the right note in the context 90\% of the time (R@10 0.875). The graph brings in the background
+notes around that note, and gets the same background into 20\% fewer notes. It costs 4\,ms and no
+training. Better retrieval did not mean better graded answers, probably because models already know
+standard ML. The biggest gains came from measuring each stage: the 1,500-character cut was halving
+correct answers, and the re-ranker most RAG guides recommend hurt here.
+
+Future work:
+\begin{itemize}
+\item Test answers on questions about content only my notes have, where the model can't fall back
+  on what it already knows.
+\item Send whole notes, not one section, and fix citation accuracy (cite per sentence, check
+  each [n] after generation).
+\item Query-aware walks: re-weight edges by their similarity to the question, closer to HippoRAG
+  \cite{gutierrez2024hipporag}.
+\item Re-rank at the note level (all sections of a note) instead of one section, and fine-tune
+  the re-ranker on my own questions.
+\item Score faithfulness with an NLI model or an LLM judge \cite{es2023ragas} instead of cosine
+  support, and calibrate the flag on labeled answers.
+\end{itemize}
+
+\section{Contributions}
+Solo project: all code, data (my own notes), evaluation and writing are mine.
+
+\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{lewis2020rag} P.~Lewis et al. Retrieval-augmented generation for knowledge-intensive NLP tasks. NeurIPS 2020.
+\bibitem{karpukhin2020dpr} V.~Karpukhin et al. Dense passage retrieval for open-domain question answering. EMNLP 2020.
+\bibitem{robertson2009bm25} S.~Robertson and H.~Zaragoza. The probabilistic relevance framework: BM25 and beyond. Foundations and Trends in IR, 2009.
+\bibitem{cormack2009rrf} G.~Cormack, C.~Clarke and S.~B\"uttcher. Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. SIGIR 2009.
+\bibitem{xiao2023bge} S.~Xiao et al. C-Pack: Packaged resources to advance general Chinese embedding (BGE). arXiv:2309.07597, 2023.
+\bibitem{lu2024bm25s} X.~H.~L\`u. BM25S: Orders of magnitude faster lexical search via eager sparse scoring. arXiv:2407.03618, 2024.
+\bibitem{edge2024graphrag} D.~Edge et al. From local to global: A graph RAG approach to query-focused summarization. arXiv:2404.16130, 2024.
+\bibitem{guo2024lightrag} Z.~Guo et al. LightRAG: Simple and fast retrieval-augmented generation. arXiv:2410.05779, 2024.
+\bibitem{gutierrez2024hipporag} B.~J.~Guti\'errez et al. HippoRAG: Neurobiologically inspired long-term memory for large language models. NeurIPS 2024.
+\bibitem{haveliwala2002ppr} T.~Haveliwala. Topic-sensitive PageRank. WWW 2002.
+\bibitem{nogueira2019monobert} R.~Nogueira and K.~Cho. Passage re-ranking with BERT. arXiv:1901.04085, 2019.
+\bibitem{es2023ragas} S.~Es et al. RAGAS: Automated evaluation of retrieval augmented generation. arXiv:2309.15217, 2023.
+\bibitem{asai2023selfrag} A.~Asai et al. Self-RAG: Learning to retrieve, generate, and critique through self-reflection. ICLR 2024.
+\end{thebibliography}
+
+\end{document}

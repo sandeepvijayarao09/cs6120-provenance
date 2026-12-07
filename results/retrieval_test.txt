@@ -1,0 +1,5 @@
+test: 3275 interview, 292 two-note
+flat, old (depth 100, equal weights, best section)   interview@5 75.5  interview@8 81.4  interview@12 85.2  interview@15 87.5  two-note@5 58.9  two-note@8 73.3  two-note@12 81.8  two-note@15 87.3
+flat, new (depth 200, vector 0.5, top-3 sum)         interview@5 80.8  interview@8 85.7  interview@12 89.2  interview@15 90.7  two-note@5 67.8  two-note@8 82.9  two-note@12 89.7  two-note@15 91.8
+graph, old (old flat + seeds 5, alpha 0.5)           interview@5 75.5  interview@8 80.6  interview@12 84.2  interview@15 86.1  two-note@5 58.9  two-note@8 76.7  two-note@12 83.6  two-note@15 88.7
+graph, new (new flat + seeds 8, alpha 0.3)           interview@5 80.7  interview@8 85.7  interview@12 89.0  interview@15 90.0  two-note@5 67.8  two-note@8 82.9  two-note@12 88.0  two-note@15 91.1

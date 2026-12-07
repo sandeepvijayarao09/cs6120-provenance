@@ -1,0 +1,36 @@
+test: 3275 interview questions, 292 two-note questions
+
+1. Background in the context (answer note + its prerequisites), flat vs graph
+  k= 3  ctx flat 0.194  graph 0.194  diff -0.000 [-0.000, +0.000]   prerequisite notes sent: flat 0.37  graph 0.37
+  k= 5  ctx flat 0.247  graph 0.247  diff +0.000 [-0.000, +0.001]   prerequisite notes sent: flat 0.60  graph 0.61
+  k= 8  ctx flat 0.297  graph 0.297  diff +0.000 [+0.000, +0.000]   prerequisite notes sent: flat 0.87  graph 0.87
+  k=10  ctx flat 0.322  graph 0.345  diff +0.023 [+0.020, +0.026]   prerequisite notes sent: flat 1.01  graph 1.15
+  k=12  ctx flat 0.345  graph 0.379  diff +0.033 [+0.030, +0.037]   prerequisite notes sent: flat 1.15  graph 1.35
+  k=15  ctx flat 0.373  graph 0.417  diff +0.044 [+0.040, +0.048]   prerequisite notes sent: flat 1.31  graph 1.59
+   notes the graph needs to match flat's background coverage: flat@3 -> graph@5, flat@5 -> graph@5, flat@8 -> graph@8, flat@10 -> graph@10, flat@12 -> graph@12, flat@15 -> graph@12
+
+   two-note questions: hidden prerequisite B in the context (and A and B both)
+  k= 3  B: flat 57.5%  graph 57.5%  diff +0.000 [+0.000, +0.000]   both: flat 47.9%  graph 47.9%
+  k= 5  B: flat 72.3%  graph 72.3%  diff +0.000 [+0.000, +0.000]   both: flat 67.8%  graph 67.8%
+  k= 8  B: flat 84.9%  graph 84.9%  diff +0.000 [+0.000, +0.000]   both: flat 82.9%  graph 82.9%
+  k=10  B: flat 88.4%  graph 88.0%  diff -0.003 [-0.024, +0.017]   both: flat 87.0%  graph 86.0%
+  k=12  B: flat 91.1%  graph 90.1%  diff -0.010 [-0.034, +0.014]   both: flat 89.7%  graph 88.0%
+  k=15  B: flat 93.2%  graph 93.2%  diff +0.000 [-0.017, +0.017]   both: flat 91.8%  graph 91.1%
+
+2. Navigation: answer note in the list (flat) vs in the list or one click away (graph view)
+  k=5  flat list 80.8%   graph list + one click 88.6%   diff +0.078 [+0.069, +0.088]
+  k=8  flat list 85.7%   graph list + one click 90.7%   diff +0.051 [+0.043, +0.059]
+  of the 469 questions flat search misses at 8, the graph view reaches 35.4% in one click
+
+3. Answer-note rank: graph better on 127, worse on 183, same on 2965
+  has prerequisites  n=3273  ctx@8 flat 0.297  graph 0.297
+  no prerequisites   n=   2  ctx@8 flat 0.000  graph 0.000
+  examples where the graph ranks the answer note higher:
+    flat #29 -> graph #11  How many FLOPs does multiplying a (B, T, D) activation by a (D, F) weight take?  [Matrix Multiplication and Tensor Shapes]
+    flat #20 -> graph #9  How would you build a fast text classification baseline for 1 million support ti  [Bag of Words and TF-IDF]
+    flat #10 -> graph #9  When does self-correction fail, and what makes it work?  [Mitigating Hallucinations]
+    flat #99 -> graph #16  Your LLM feature's quality score dropped. Walk through how you'd diagnose it.  [Error Analysis]
+    flat #10 -> graph #9  How would you evaluate a text-to-image model for a product launch?  [Multimodal Evaluation]
+    flat #99 -> graph #15  You have 50M rows and 200 features. How would you train a GBDT efficiently?  [XGBoost, LightGBM and CatBoost]
+    flat #13 -> graph #12  Design a video recommendation system for a platform with 100M items. Walk throug  [Recommender Systems]
+    flat #28 -> graph #12  How would you build a domain-specific reasoning model for financial analysis on   [Distilling Reasoning]

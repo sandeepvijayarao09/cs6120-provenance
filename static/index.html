@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance</title>
+<script src="/d3.min.js"></script>
+<style>
+  :root { --bg:#fafaf8; --fg:#1b1b1b; --muted:#6b6b6b; --line:#e4e2dc; --accent:#8a6d1f; --soft:#f1ead8; --warn:#b4441c; --edge:#cfccc4; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#ececec; --muted:#9a9a9a; --line:#2c2c2c; --accent:#d4b15a; --soft:#2a2516; --warn:#e8794f; --edge:#3a3a3a; --card:#1c1c1c; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 -apple-system, system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:48px 16px; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:var(--muted); margin:0 0 24px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:28px 0 8px; font-weight:600; display:flex; align-items:center; gap:10px; }
+  form { display:flex; gap:8px; } input { flex:1; padding:12px; font:inherit; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; }
+  button { padding:12px 16px; font:inherit; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); padding:5px 10px; font-size:13px; }
+  button.ghost:hover { border-color:var(--accent); }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+  .examples button { font-size:12px; padding:4px 10px; border-radius:20px; background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .examples button:hover { color:var(--accent); border-color:var(--accent); }
+  header.top { border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:22px; }
+  .kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:6px; }
+  header.top h1 { font-size:28px; letter-spacing:-.01em; }
+  .byline { font-size:13px; color:var(--muted); margin-top:10px; }
+  .byline b { color:var(--fg); font-weight:600; }
+  .stats { font-size:12px; color:var(--muted); margin-top:4px; } .stats a { color:var(--accent); text-decoration:none; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:var(--card); margin-top:22px; }
+  #answer p { margin:0 0 10px; } #answer ul, #answer ol { margin:0 0 10px; padding-left:22px; } #answer li { margin:2px 0; }
+  #answer h4 { font-size:15px; margin:12px 0 6px; } #answer :last-child { margin-bottom:0; }
+  code { font:13px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--soft); padding:1px 5px; border-radius:4px; }
+  #status { color:var(--muted); font-size:14px; display:flex; align-items:center; gap:10px; }
+  #status:empty { display:none; }
+  .spin { width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #about { margin-top:44px; } #about a { color:var(--accent); }
+  .pipe { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:6px 0 18px; }
+  .pipe span { font-size:13px; padding:7px 11px; border:1px solid var(--line); border-radius:8px; background:var(--card); }
+  .pipe span.m { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .pipe i { color:var(--muted); font-style:normal; }
+  .facts { display:grid; grid-template-columns:130px 1fr; gap:8px 16px; font-size:14px; margin:0; }
+  .facts dt { color:var(--muted); font-weight:600; } .facts dd { margin:0; }
+  @media (max-width:600px) { .facts { grid-template-columns:1fr; } .facts dd { margin-bottom:6px; } }
+  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+  footer p { margin:0 0 8px; } footer a { color:var(--accent); }
+  .cite { color:var(--accent); font-weight:600; cursor:pointer; border-radius:3px; padding:0 1px; }
+  .cite:hover { background:var(--soft); }
+  details { border-top:1px solid var(--line); padding:8px 6px; font-size:14px; border-radius:4px; transition:background .2s; } summary { cursor:pointer; }
+  details:hover, details.lit { background:var(--soft); }
+  details p { white-space:pre-wrap; color:var(--muted); margin:8px 0 0; font-size:13px; }
+  .src b, .chk b { color:var(--accent); } .chk { font-size:14px; padding:6px 0; border-top:1px solid var(--line); }
+  .flag { color:var(--warn); font-weight:600; }
+  .conf { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:10px; margin:0 8px 10px 0; }
+  #conf { font-size:13px; color:var(--muted); } #conf:empty { display:none; }
+  .conf.high { background:#e3f4e8; color:#1d6b35; } .conf.medium { background:#fdf3dc; color:#8a5a00; } .conf.low { background:#fbe4e4; color:#9b1c1c; } .meta { color:var(--muted); font-size:13px; margin-top:16px; }
+  .hidden { display:none !important; }
+
+  /* search flow */
+  #steps { display:flex; align-items:flex-start; overflow-x:auto; padding:2px 0 6px; scrollbar-width:thin; }
+  .step { flex:1 0 74px; line-height:1.3; position:relative; text-align:center; cursor:pointer; padding:0 4px; background:none; border:0; color:var(--muted); font-size:12px; border-radius:0; }
+  .step::before { content:""; position:absolute; top:13px; left:-50%; width:100%; height:2px; background:var(--line); z-index:0; transition:background .3s; }
+  .step:first-child::before { display:none; }
+  .step .dot { position:relative; z-index:1; width:26px; height:26px; margin:0 auto 4px; border-radius:50%; border:2px solid var(--line); background:var(--bg);
+               display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; transition:all .3s; }
+  .step .ms { display:block; font-size:11px; opacity:.75; }
+  .step.done::before, .step.on::before { background:var(--accent); }
+  .step.done .dot { border-color:var(--accent); color:var(--accent); }
+  .step.on .dot { border-color:var(--accent); background:var(--accent); color:#fff; transform:scale(1.12); }
+  .step.on { color:var(--fg); font-weight:600; }
+  #stage { display:grid; grid-template-columns:1fr; gap:12px; }
+  #stage:has(#stepinfo:not(.hidden)) { grid-template-columns:minmax(0, 1fr) 300px; }
+  @media (max-width:820px) { #stage:has(#stepinfo:not(.hidden)) { grid-template-columns:1fr; } }
+  #stepinfo { border:1px solid var(--line); border-radius:10px; padding:12px 14px; max-height:480px; overflow:auto; }
+  #stepinfo .what { font-size:14px; margin:0 0 8px; }
+  .item { display:grid; grid-template-columns:18px 1fr 54px; gap:8px; align-items:center; font-size:13px; padding:3px 4px; border-radius:4px; cursor:pointer; }
+  .item:hover { background:var(--soft); }
+  .item .r { color:var(--muted); text-align:right; } .item .v { color:var(--muted); font-size:11px; margin-left:6px; }
+  .item .sent { color:var(--accent); font-size:11px; margin-left:6px; font-weight:600; }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); border-radius:3px; width:0; transition:width .5s; }
+
+  /* graph */
+  #graphwrap { position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  #graph { width:100%; height:480px; display:block; cursor:grab; }
+  #graph text { font-size:11px; fill:var(--fg); pointer-events:none; paint-order:stroke; stroke:var(--bg); stroke-width:3px; }
+  #graph circle, #graph line, #graph text { transition:opacity .35s; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--muted); margin:8px 0 0; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  #card { position:absolute; right:10px; top:10px; width:290px; max-height:440px; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; font-size:13px; box-shadow:0 4px 18px rgba(0,0,0,.08); }
+  #card h3 { font-size:14px; margin:0 0 2px; } #card .m { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  #card p { white-space:pre-wrap; margin:0 0 10px; color:var(--muted); max-height:200px; overflow:auto; }
+  #card .x { position:absolute; right:8px; top:4px; cursor:pointer; color:var(--muted); }
+  #gtools { position:absolute; left:10px; top:10px; display:flex; gap:6px; }
+  #gtools button { background:var(--card); }
+  #hint { position:absolute; left:10px; bottom:8px; font-size:12px; color:var(--muted); pointer-events:none; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="kicker">CS 6120 Natural Language Processing · Final Project</div>
+    <h1>Provenance</h1>
+    <p class="sub" style="margin:0">Ask my ML notes. Answers come only from the notes, with citations.</p>
+    <div class="byline"><b>Sandeep Vijayarao</b> · Instructor: Prof. Karl Ni · Khoury College of Computer Sciences, Northeastern University · Fall 2026 · December 7, 2026</div>
+    <div class="stats" id="stats"></div>
+  </header>
+  <form id="f"><input id="q" maxlength="1000" placeholder="Why do sigmoids cause vanishing gradients?" autofocus><button>Ask</button></form>
+  <div class="examples" id="examples"></div>
+  <section class="card hidden" id="answerCard">
+    <div id="conf"></div>
+    <div id="answer"></div>
+    <div id="status"></div>
+  </section>
+
+  <h2 id="h-flow" class="hidden">How it was found <button class="ghost" id="play">▶ Play</button></h2>
+  <div id="flow" class="hidden"><div id="steps"></div></div>
+
+  <h2 id="h-graph" class="hidden" style="display:none">Knowledge graph</h2>
+  <div id="stage">
+  <div id="graphwrap" class="hidden">
+    <svg id="graph"></svg>
+    <div id="gtools"><button class="ghost" id="all">Show all</button><button class="ghost" id="refit">Fit</button></div>
+    <div id="hint">Hover a note to see its links · click to open · drag to move · scroll to zoom</div>
+    <div id="card" class="hidden"></div>
+  </div>
+  <div id="stepinfo" class="hidden"></div>
+  </div>
+  <div id="legend" class="legend hidden"></div>
+  <h2 id="h-src" class="hidden">Sources</h2><div id="sources"></div>
+  <details id="h-chk" class="hidden" style="border:0;padding:0;margin-top:24px"><summary style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600">Check the answer, sentence by sentence</summary><div id="checks" style="margin-top:8px"></div></details>
+  <div class="meta" id="meta"></div>
+  <section id="about">
+    <h2>How it works</h2>
+    <div class="pipe">
+      <span>Question</span><i>→</i><span>Keyword search (BM25)</span><i>+</i><span>Vector search (bge-base)</span><i>→</i>
+      <span>Fusion</span><i>→</i><span>Graph walk (PageRank)</span><i>→</i><span>Top 15 notes</span><i>→</i>
+      <span class="m">Gemma 4 12B on our GCP GPU VM</span><i>→</i><span>Answer + [n] citations</span><i>→</i><span>Sentence check + confidence</span>
+    </div>
+    <dl class="facts">
+      <dt>Data</dt><dd>Two Obsidian study vaults I wrote (ML Foundations; LLM Engineering): 1,084 notes split into 10,584 sections,
+        joined by 35,707 links (prerequisites, wiki links, citations).</dd>
+      <dt>Search</dt><dd>BM25 and dense vectors over every section, merged with weighted reciprocal rank fusion; a note scores the sum of its
+        3 best sections. A personalized PageRank walk over the notes linked to the top hits adds related background notes. About 0.1 s.</dd>
+      <dt>Answering</dt><dd>An open model (Gemma 4 12B) served with Ollama on our own Google Cloud VM with an NVIDIA L4 GPU. The prompt allows only the 15 numbered notes,
+        with a citation for every claim. No outside AI API is used.</dd>
+      <dt>Trust</dt><dd>Each sentence is compared with the passage it cites (embedding similarity); uncited or weakly supported sentences are flagged
+        and summed up in the confidence label. Questions no note matches are answered with "not covered" instead of a guess.</dd>
+      <dt>Results</dt><dd>On 3,275 held-out interview questions, the note holding the answer is among the 15 sent 90% of the time; nDCG@10 is
+        0.680 (+0.046 over the untuned search). The graph adds background: 4.4 points more of each answer's prerequisite notes reach the model.</dd>
+      <dt>Code</dt><dd><a href="https://github.com/sandeepvijayarao09/cs6120-provenance" target="_blank" rel="noopener">github.com/sandeepvijayarao09/cs6120-provenance</a>
+        · Docker image, data download script, evaluation code and results.</dd>
+    </dl>
+  </section>
+  <footer>Each <span class="cite">[n]</span> opens its source passage. Sentences that cite nothing, or don't match what they cite, are flagged, and the confidence label sums this up. If no note fits the question, the app says so.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let INFO = { model: "the model" };
+fetch("/info").then(r => r.json()).then(i => {
+  INFO = i;
+  const n = x => x.toLocaleString("en-US");
+  $("stats").innerHTML = `${n(i.notes)} notes · ${n(i.sections)} sections · ${n(i.links)} links · ${esc(i.model)}${i.served ? " on GCP" : ""} · ` +
+    `<a href="https://github.com/sandeepvijayarao09/cs6120-provenance" target="_blank" rel="noopener">GitHub</a>`;
+}).catch(() => {});
+
+const EXAMPLES = ["Why do sigmoids cause vanishing gradients?", "How does LoRA reduce trainable parameters?", "path: RLHF"];
+$("examples").innerHTML = EXAMPLES.map(e => `<button type="button">${esc(e)}</button>`).join("");
+$("examples").onclick = e => { if (e.target.tagName === "BUTTON") { $("q").value = e.target.textContent; $("f").requestSubmit(); } };
+
+// ---------- graph ----------
+const ROLES = {
+  answer: ["Sent to the model", () => css("--accent"), true],
+  walk:   ["Reached by the graph walk", () => css("--accent"), false],
+  match:  ["Matched by search", () => css("--muted"), true],
+  focus:  ["Selected note", () => css("--accent"), true],
+  near:   ["Neighbour", () => css("--muted"), true],
+  goal:   ["Goal", () => css("--accent"), true],
+  step1:  ["Read just before", () => css("--accent"), false],
+  step2:  ["Read first", () => css("--muted"), true],
+};
+let G = { nodes: [], edges: [] }, sim, S = {}, focusIds = null;  // S: d3 selections of the current drawing
+
+function legend(nodes) {
+  const used = [...new Set(nodes.map(n => n.role))];
+  const items = used.map(r => `<span><i style="${ROLES[r][2] ? "background:" + ROLES[r][1]() : "border:2px solid " + ROLES[r][1]() + ";width:7px;height:7px"}"></i>${ROLES[r][0]}</span>`);
+  items.push(`<span>→ prerequisite</span><span>— link</span>`);
+  $("legend").innerHTML = items.join("");
+}
+
+const eid = x => x.id ?? x;
+function neighboursOf(id) {
+  const out = new Set([id]);
+  for (const e of G.edges) { if (eid(e.source) === id) out.add(eid(e.target)); if (eid(e.target) === id) out.add(eid(e.source)); }
+  return out;
+}
+
+// Dim everything outside `ids`. Edges between two lit notes are drawn in the accent colour.
+// With `order`, lit notes appear one after another in that order (used to animate the walk).
+function highlight(ids, { order = null } = {}) {
+  if (!S.node) return;
+  const on = ids ? new Set(ids) : null;
+  const rank = order ? new Map(order.map((id, i) => [id, i])) : null;
+  const lit = d => !on || on.has(d.id);
+  const delay = d => rank && rank.has(d.id) ? 250 + rank.get(d.id) * 140 : 0;
+  S.node.interrupt().transition().delay(delay).duration(350)
+    .style("opacity", d => lit(d) ? 1 : 0.12).attr("r", d => radius(d) * (on && lit(d) && rank?.has(d.id) ? 1.25 : 1));
+  S.label.interrupt().transition().delay(delay).duration(350).style("opacity", d => lit(d) ? 1 : 0.08);
+  S.link.interrupt().transition().delay(e => Math.max(delay(e.source), delay(e.target))).duration(350)
+    .style("opacity", e => !on ? 1 : on.has(eid(e.source)) && on.has(eid(e.target)) ? 1 : 0.05)
+    .attr("stroke", e => on && on.has(eid(e.source)) && on.has(eid(e.target)) ? css("--accent") : baseStroke(e))
+    .attr("stroke-width", e => on && on.has(eid(e.source)) && on.has(eid(e.target)) ? 1.8 : e.type === "prereq" ? 1.4 : 1);
+}
+const baseStroke = e => e.type === "prereq" ? css("--muted") : css("--edge");
+const radius = d => d.role === "answer" || d.role === "focus" || d.role === "goal" ? 9 : 6;
+
+function pulse(id) {  // a ring that grows out of one node, to point at it
+  const d = G.nodes.find(n => n.id === id);
+  if (!d || !S.root) return;
+  S.root.append("circle").attr("cx", d.x).attr("cy", d.y).attr("r", 8).attr("fill", "none")
+    .attr("stroke", css("--accent")).attr("stroke-width", 2)
+    .transition().duration(700).attr("r", 26).style("opacity", 0).remove();
+}
+
+function draw(graph, { keep = false } = {}) {
+  if (!keep) G = { nodes: [], edges: [] };
+  const old = new Map(G.nodes.map(n => [n.id, n]));
+  for (const n of graph.nodes) if (!old.has(n.id)) { G.nodes.push({ ...n }); old.set(n.id, G.nodes.at(-1)); }
+  const key = e => [eid(e.source), eid(e.target)].sort().join("|");
+  const have = new Set(G.edges.map(key));
+  for (const e of graph.edges) if (!have.has(key(e))) { G.edges.push({ ...e }); have.add(key(e)); }
+
+  show("h-graph"); show("graphwrap"); show("legend"); legend(G.nodes);
+  const svg = d3.select("#graph"), W = $("graph").clientWidth, H = 480;
+  svg.selectAll("*").remove();
+  svg.append("defs").append("marker").attr("id", "arrow").attr("viewBox", "0 -4 8 8").attr("refX", 16).attr("markerWidth", 7).attr("markerHeight", 7).attr("orient", "auto")
+     .append("path").attr("d", "M0,-4L8,0L0,4").attr("fill", css("--muted"));
+  const root = svg.append("g");
+  const zoom = d3.zoom().scaleExtent([0.3, 3]).on("zoom", e => root.attr("transform", e.transform));
+  svg.call(zoom).on("dblclick.zoom", null);
+  const fit = () => {  // zoom so every node and its label is in view
+    const b = root.node().getBBox(), pad = 24;
+    if (!b.width) return;
+    const k = Math.min(1.6, (W - 2 * pad) / b.width, (H - 2 * pad) / b.height);
+    svg.transition().duration(500).call(zoom.transform,
+      d3.zoomIdentity.translate(W / 2 - k * (b.x + b.width / 2), H / 2 - k * (b.y + b.height / 2)).scale(k));
+  };
+  $("refit").onclick = fit;
+
+  const link = root.append("g").selectAll("line").data(G.edges).join("line")
+    .attr("stroke", baseStroke).attr("stroke-width", d => d.type === "prereq" ? 1.4 : 1)
+    .attr("marker-end", d => d.type === "prereq" ? "url(#arrow)" : null);
+  const node = root.append("g").selectAll("circle").data(G.nodes).join("circle")
+    .attr("r", radius)
+    .attr("fill", d => ROLES[d.role][2] ? ROLES[d.role][1]() : css("--bg"))
+    .attr("stroke", d => ROLES[d.role][1]()).attr("stroke-width", 2).style("cursor", "pointer")
+    .on("click", (e, d) => openNode(d))
+    .on("mouseenter", (e, d) => highlight([...neighboursOf(d.id)]))
+    .on("mouseleave", () => highlight(focusIds))
+    .call(d3.drag().on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+                   .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
+                   .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+  node.append("title").text(d => `${d.title} · ${d.vault}${d.rank ? " · walk score " + d.rank.toFixed(4) : ""}`);
+  const label = root.append("g").selectAll("text").data(G.nodes).join("text")
+    .text(d => d.title.length > 28 ? d.title.slice(0, 27) + "…" : d.title).attr("dx", 11).attr("dy", 4)
+    .style("font-weight", d => radius(d) > 6 ? 600 : 400);
+  S = { node, label, link, root };
+
+  sim?.stop();
+  sim = d3.forceSimulation(G.nodes)
+    .force("link", d3.forceLink(G.edges).id(d => d.id).distance(d => d.type === "prereq" ? 70 : 90).strength(0.4))
+    .force("charge", d3.forceManyBody().strength(-260))
+    .force("center", d3.forceCenter(W / 2, H / 2))
+    .force("x", d3.forceX(W / 2).strength(0.07))
+    .force("y", d3.forceY(H / 2).strength(0.1))
+    .force("collide", d3.forceCollide(24))
+    .on("end", fit)
+    .on("tick", () => {
+      link.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+      node.attr("cx", d => d.x).attr("cy", d => d.y);
+      label.attr("x", d => d.x).attr("y", d => d.y);
+    });
+  focusIds = null;
+}
+$("all").onclick = () => { stopPlay(); focusIds = null; highlight(null); markStep(-1); };
+
+async function openNode(d) {
+  show("card");
+  $("card").innerHTML = "Loading…";
+  const res = await fetch("/node?id=" + encodeURIComponent(d.id));
+  if (!res.ok) { $("card").textContent = "Couldn't open this note."; return; }
+  const r = await res.json();
+  $("card").innerHTML = `<span class="x" onclick="show('card', false)">×</span><h3>${esc(r.note.title)}</h3>
+    <div class="m">${esc(r.note.vault)}${r.note.level ? " · level " + r.note.level : ""} · ${r.nodes.length - 1} close neighbours</div>
+    <p>${esc(r.note.text)}</p>
+    <button class="ghost" id="expand">Expand neighbours</button> <button class="ghost" id="askit">Ask about this</button>`;
+  $("expand").onclick = () => draw(r, { keep: true });
+  $("askit").onclick = () => { $("q").value = `Explain ${r.note.title}`; $("f").requestSubmit(); };
+}
+
+// ---------- search flow ----------
+let FLOW = [], cur = -1, playing = false;
+
+function stepIds(i) {  // which notes a step lights up on the graph, and in what order they appear
+  const s = FLOW[i], ids = s.items.map(x => x.id);
+  if (s.id === "local") return { ids: null };  // the whole picture is the local graph
+  if (s.id === "walk") { const seeds = FLOW.find(x => x.id === "seeds").items.map(x => x.id); return { ids: [...seeds, ...ids], order: [...seeds, ...ids] }; }
+  return { ids, order: ["keyword", "vector", "fuse"].includes(s.id) ? ids : null };
+}
+
+function markStep(i) {
+  cur = i;
+  [...$("steps").children].forEach((el, j) => { el.classList.toggle("on", j === i); el.classList.toggle("done", i >= 0 && j < i); });
+}
+
+function selectStep(i) {
+  markStep(i);
+  const s = FLOW[i], final = new Set(FLOW.find(x => x.id === "final").items.map(x => x.id));
+  const sc = s.items.map(x => x.score ?? 0), hi = Math.max(...sc), lo = Math.min(...sc);
+  const width = v => hi > lo ? 15 + 85 * (v - lo) / (hi - lo) : 100;  // spread the bars so small gaps show
+  const inGraph = new Set(G.nodes.map(n => n.id));
+  $("stepinfo").innerHTML = `<p class="what"><b>${i + 1}. ${esc(s.name)}.</b> ${esc(s.what)}${s.ms != null ? ` <span style="color:var(--muted)">(${s.ms < 1 ? "<1" : Math.round(s.ms)} ms)</span>` : ""}</p>` +
+    s.items.map((x, j) => `<div class="item" data-id="${esc(x.id)}" title="${inGraph.has(x.id) ? "Show on the graph" : "Not in the picture (no link to the other notes shown)"}">
+      <span class="r">${j + 1}</span>
+      <span>${esc(x.title)}<span class="v">${x.vault.startsWith("llm") ? "LLM" : "ML"}</span>${s.id !== "final" && final.has(x.id) ? `<span class="sent">→ sent</span>` : ""}</span>
+      ${x.score != null ? `<span class="bar"><i data-w="${width(x.score)}"></i></span>` : "<span></span>"}</div>`).join("");
+  requestAnimationFrame(() => $("stepinfo").querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w + "%"));
+  const { ids, order } = stepIds(i);
+  focusIds = ids; highlight(ids, { order });
+  if (s.id === "local") FLOW.find(x => x.id === "seeds").items.forEach(x => pulse(x.id));
+}
+
+$("steps").onclick = e => { const el = e.target.closest(".step"); if (el) { stopPlay(); selectStep(+el.dataset.i); } };
+$("stepinfo").onmouseover = e => { const el = e.target.closest(".item"); if (el) pulse(el.dataset.id); };
+$("stepinfo").onclick = e => { const el = e.target.closest(".item"); const d = el && G.nodes.find(n => n.id === el.dataset.id); if (d) openNode(d); };
+
+function stopPlay() { playing = false; $("play").textContent = "▶ Play"; }
+$("play").onclick = async () => {
+  if (playing) return stopPlay();
+  playing = true; $("play").textContent = "❚❚ Pause";
+  for (let i = cur + 1 >= FLOW.length ? 0 : cur + 1; i < FLOW.length && playing; i++) {
+    selectStep(i);
+    await sleep(FLOW[i].id === "walk" ? 3200 : 2200);
+  }
+  stopPlay();
+};
+
+function renderFlow(flow) {
+  FLOW = flow;
+  $("steps").innerHTML = flow.map((s, i) =>
+    `<button class="step" data-i="${i}"><span class="dot">${i + 1}</span>${esc(s.name)}<span class="ms">${s.ms != null ? (s.ms < 1 ? "<1" : Math.round(s.ms)) + " ms" : "&nbsp;"}</span></button>`).join("");
+  show("h-flow"); show("flow"); show("stepinfo");
+  $("stepinfo").innerHTML = `<p class="what" style="color:var(--muted)">Press <b>Play</b> to watch the search, or click a step.</p>`;
+  markStep(-1);
+}
+
+// ---------- answer ----------
+function sourceIds(nums) { return nums.map(n => SOURCES[n - 1]?.id).filter(Boolean); }
+let SOURCES = [];
+// Common LaTeX the model writes, as plain text (no math library: the page loads nothing from outside).
+const TEX = { le:"≤", leq:"≤", ge:"≥", geq:"≥", approx:"≈", neq:"≠", times:"×", cdot:"·", propto:"∝", infty:"∞", to:"→", rightarrow:"→",
+  sum:"∑", prod:"∏", nabla:"∇", partial:"∂", sqrt:"√", alpha:"α", beta:"β", gamma:"γ", delta:"δ", epsilon:"ε", eta:"η", theta:"θ",
+  lambda:"λ", mu:"μ", pi:"π", rho:"ρ", sigma:"σ", tau:"τ", phi:"φ", pi:"π", omega:"ω", Delta:"Δ", Sigma:"Σ", star:"*", log:"log", exp:"exp", top:"ᵀ" };
+const tex = t => t.replace(/\\\(|\\\)|\\\[|\\\]/g, "")
+  .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}/g, "$1")
+  .replace(/\\([A-Za-z]+)/g, (m, w) => TEX[w] ?? w).replace(/[{}]/g, "");
+// Small Markdown: paragraphs, bullet and numbered lists, headings, **bold**, `code`, $math$; [n] become citation links.
+function md(text) {
+  const inline = t => esc(tex(t)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\$([^$\n]+)\$/g, "<code>$1</code>")
+    .replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, g) => `<span class="cite" data-n="${g.replace(/\s/g, "")}">${m}</span>`);
+  const out = []; let list = null;
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim(), b = line.match(/^([*\-•]|\d+[.)])\s+(.*)/);
+    if (b) {
+      const tag = /\d/.test(b[1]) ? "ol" : "ul";
+      if (list !== tag) { if (list) out.push(`</${list}>`); out.push(`<${tag}>`); list = tag; }
+      out.push(`<li>${inline(b[2])}</li>`); continue;
+    }
+    if (list) { out.push(`</${list}>`); list = null; }
+    if (!line) continue;
+    const h = line.match(/^#{1,4}\s+(.*)/);
+    out.push(h ? `<h4>${inline(h[1])}</h4>` : `<p>${inline(line)}</p>`);
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("");
+}
+function renderAnswer(text) { $("answer").innerHTML = md(text); }
+
+let timer = null;
+function waiting(on) {  // a live timer while the served model writes, so a ~20 s answer doesn't look stuck
+  clearInterval(timer); $("status").innerHTML = "";
+  if (!on) return;
+  const t0 = Date.now(), tick = () => $("status").innerHTML =
+    `<span class="spin"></span>Writing the answer with ${esc(INFO.model)}${INFO.served ? " on the GCP VM" : ""}… ${Math.round((Date.now() - t0) / 1000)} s`;
+  tick(); timer = setInterval(tick, 1000);
+}
+$("answer").onmouseover = e => { const c = e.target.closest(".cite"); if (c) { const ids = sourceIds(c.dataset.n.split(",").map(Number)); highlight(ids); ids.forEach(pulse); } };
+$("answer").onmouseout = e => { if (e.target.closest(".cite")) highlight(focusIds); };
+$("answer").onclick = e => {
+  const c = e.target.closest(".cite"); if (!c) return;
+  const det = $("sources").children[+c.dataset.n.split(",")[0] - 1];
+  if (det) { det.open = true; det.classList.add("lit"); det.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => det.classList.remove("lit"), 1500); }
+};
+$("sources").onmouseover = e => { const d = e.target.closest("details"); if (d) { highlight([d.dataset.id]); pulse(d.dataset.id); } };
+$("sources").onmouseleave = () => highlight(focusIds);
+
+const reset = () => {
+  stopPlay();
+  for (const id of ["sources", "checks", "meta"]) $(id).innerHTML = "";
+  for (const id of ["h-src", "h-chk", "h-graph", "graphwrap", "legend", "card", "h-flow", "flow", "stepinfo"]) show(id, false);
+};
+let REQ = 0;  // a newer question cancels the display of an older one
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q) return;
+  const me = ++REQ;
+  reset(); waiting(false); show("answerCard"); $("conf").innerHTML = "";
+  $("answer").innerHTML = `<p style="color:var(--muted)">Searching the notes…</p>`;
+  if (q.toLowerCase().startsWith("path:")) {
+    const res = await fetch("/path?topic=" + encodeURIComponent(q.slice(5).trim()));
+    if (!res.ok) { $("answer").textContent = "Something went wrong."; return; }
+    const r = await res.json();
+    if (!r.levels.length) { $("answer").textContent = "No note with that title."; return; }
+    renderAnswer(r.levels.map((lvl, i) => (i === r.levels.length - 1 ? "**Goal:** " : `**Step ${i + 1}:** `) + lvl.join(", ")).join("\n\n"));
+    draw(r.graph);
+    return;
+  }
+  const post = url => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+  // 1. search (~0.1 s): show the flow, the graph and the sources right away
+  const sres = await post("/search"), s = await sres.json();
+  if (me !== REQ) return;
+  if (!sres.ok) { $("answer").textContent = typeof s.detail === "string" ? s.detail : "Something went wrong."; return; }
+  SOURCES = s.sources;
+  renderFlow(s.flow); draw(s.graph); renderSources(s.sources);
+  setTimeout(() => { if (me === REQ && !playing) $("play").click(); }, 900);  // play the search while the answer is written
+  // 2. answer (the served model, ~5-30 s)
+  $("answer").innerHTML = ""; waiting(!s.off_topic);
+  const res = await post("/ask"), r = await res.json();
+  if (me !== REQ) return;
+  waiting(false);
+  if (!res.ok) { $("answer").textContent = typeof r.detail === "string" ? r.detail : "Something went wrong."; return; }
+  renderAnswer(r.answer);
+  $("conf").innerHTML = r.confidence ? `<span class="conf ${r.confidence.level}">Confidence: ${r.confidence.level}</span>${esc(r.confidence.reason)}` : "";
+  if (r.checks.length) {
+    show("h-chk");
+    $("checks").innerHTML = r.checks.map(c =>
+      `<div class="chk">${c.flag ? `<span class="flag">${c.flag}</span> · ` : ""}${c.cites.length ? `<b>[${c.cites.join(", ")}]</b> support ${c.support ?? "–"} · ` : ""}${esc(c.sentence)}</div>`).join("");
+  }
+  $("meta").textContent = `search ${r.timing.retrieval_ms} ms · answer ${(r.timing.generation_ms / 1000).toFixed(1)} s · ${INFO.model}${r.error && r.error !== "limit" ? " · model error: " + r.error : ""}`;
+};
+
+function renderSources(sources) {
+  show("h-src");
+  $("sources").innerHTML = sources.map((s, i) =>
+    `<details class="src" data-id="${esc(s.id)}"><summary><b>[${i + 1}]</b> ${esc(s.title)} <span style="color:var(--muted)">· ${esc(s.section)} · ${s.where.startsWith("llm") ? "LLM vault" : "ML vault"}</span></summary><p>${esc(s.text)}</p></details>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+*.log
+*.bak
+report/*.aux
+report/*.out
+report/*.log
+report/report-before-*.tex
+report/*.synctex.gz
+deploy/deploy.sh
+deploy/gcp.md
+results/graph_agent_test1_loose.jsonl

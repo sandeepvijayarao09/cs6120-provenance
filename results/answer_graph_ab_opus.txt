@@ -1,0 +1,3 @@
+two-note   n=150  flat 1.680  graph 1.707  diff +0.027 [-0.040, +0.100]  correct 70% -> 73%  graph better 13 / flat better 9 / tie 128
+interview  n=100  flat 1.320  graph 1.310  diff -0.010 [-0.090, +0.070]  correct 39% -> 37%  graph better 7 / flat better 8 / tie 85
+all        n=250  flat 1.536  graph 1.548  diff +0.012 [-0.040, +0.064]  correct 58% -> 58%  graph better 20 / flat better 17 / tie 213

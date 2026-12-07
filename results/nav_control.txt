@@ -1,0 +1,4 @@
+k=8 top=3 shown=12: graph view 90.7% (avg 31.7 notes)  flat list of same length 94.4%  diff -0.037 [-0.045,-0.029]
+k=8 top=3 shown=4: graph view 87.8% (avg 14.0 notes)  flat list of same length 90.0%  diff -0.022 [-0.029,-0.015]
+k=8 top=1 shown=5: graph view 86.9% (avg 11.1 notes)  flat list of same length 88.2%  diff -0.013 [-0.019,-0.007]
+k=5 top=3 shown=4: graph view 84.4% (avg 11.9 notes)  flat list of same length 88.9%  diff -0.045 [-0.054,-0.035]

@@ -1,0 +1,129 @@
+{
+ "sections": {
+  "n": 10584,
+  "words": 2136612,
+  "median": 156.0,
+  "p90": 409.0
+ },
+ "graph": {
+  "nodes": 1084,
+  "edges": 22218,
+  "median_degree": 35.0,
+  "max_degree": 618,
+  "components": 4,
+  "edge_types": {
+   "link": 28840,
+   "prereq": 6867,
+   "cites": 4478
+  },
+  "kinds": {
+   "topic": 997,
+   "moc": 74,
+   "hub": 13
+  }
+ },
+ "spearman": {
+  "degree": {
+   "flat_ndcg": {
+    "rho": -0.191,
+    "p": 2.3e-28
+   },
+   "ctx_gain": {
+    "rho": -0.143,
+    "p": 2.3e-16
+   },
+   "ndcg_gain": {
+    "rho": -0.004,
+    "p": 0.82
+   }
+  },
+  "n_prereqs": {
+   "flat_ndcg": {
+    "rho": -0.006,
+    "p": 0.73
+   },
+   "ctx_gain": {
+    "rho": 0.011,
+    "p": 0.52
+   },
+   "ndcg_gain": {
+    "rho": -0.02,
+    "p": 0.25
+   }
+  },
+  "level": {
+   "flat_ndcg": {
+    "rho": 0.11,
+    "p": 2.7e-10
+   },
+   "ctx_gain": {
+    "rho": 0.071,
+    "p": 4.9e-05
+   },
+   "ndcg_gain": {
+    "rho": -0.021,
+    "p": 0.24
+   }
+  },
+  "question_words": {
+   "flat_ndcg": {
+    "rho": -0.094,
+    "p": 7.6e-08
+   },
+   "ctx_gain": {
+    "rho": 0.01,
+    "p": 0.55
+   },
+   "ndcg_gain": {
+    "rho": 0.071,
+    "p": 4.9e-05
+   }
+  },
+  "n_sections": {
+   "flat_ndcg": {
+    "rho": 0.043,
+    "p": 0.013
+   },
+   "ctx_gain": {
+    "rho": 0.004,
+    "p": 0.81
+   },
+   "ndcg_gain": {
+    "rho": 0.0,
+    "p": 0.99
+   }
+  }
+ },
+ "ctx_gain_by_prereqs": {
+  "0": {
+   "mean": 0.0,
+   "n": 2
+  },
+  "1-3": {
+   "mean": 0.048,
+   "n": 934
+  },
+  "4-6": {
+   "mean": 0.044,
+   "n": 1499
+  },
+  "7+": {
+   "mean": 0.034,
+   "n": 840
+  }
+ },
+ "answer_rank": {
+  "1": 1418,
+  "2": 515,
+  "3": 238,
+  "4": 189,
+  "5": 111,
+  "6": 72,
+  "7": 68,
+  "8": 56,
+  "9": 46,
+  "10": 27,
+  "11": 535
+ },
+ "test_questions": 3275
+}

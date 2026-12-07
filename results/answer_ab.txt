@@ -1,0 +1,49 @@
+evidence {
+ "n": 3275,
+ "flat": 0.752752888748664,
+ "graph": 0.752752888748664,
+ "diff": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "graph_closer": 0.0,
+ "flat_closer": 0.0,
+ "same_context": 1.0,
+ "answer_note_in_context": {
+  "flat": 0.7545038167938931,
+  "graph": 0.7545038167938931
+ }
+}
+answers {
+ "all": {
+  "n": 300,
+  "flat_mean": 1.3366666666666667,
+  "graph_mean": 1.3366666666666667,
+  "diff": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "flat_correct": 0.4766666666666667,
+  "graph_correct": 0.4766666666666667,
+  "graph_better": 0,
+  "flat_better": 0,
+  "tie": 300
+ },
+ "differing_context": {
+  "n": 0,
+  "flat_mean": NaN,
+  "graph_mean": NaN,
+  "diff": [
+   NaN,
+   NaN,
+   NaN
+  ],
+  "flat_correct": NaN,
+  "graph_correct": NaN,
+  "graph_better": 0,
+  "flat_better": 0,
+  "tie": 0
+ }
+}

@@ -1,0 +1,30 @@
+dev: 887 interview, 76 two-note
+flat, old (depth 100, equal weights, best section)   interview@5 74.3  interview@8 81.2  interview@12 86.6  two-note@5 50.0  two-note@8 67.1  two-note@12 77.6
+flat, new (depth 200, vector 0.5, top-3 sum)         interview@5 81.3  interview@8 88.6  interview@12 91.1  two-note@5 59.2  two-note@8 77.6  two-note@12 86.8
+graph seeds=3 alpha=0.3 walk_weight=0.25             interview@5 80.6  interview@8 84.8  interview@12 89.5  two-note@5 57.9  two-note@8 75.0  two-note@12 84.2
+graph seeds=3 alpha=0.3 walk_weight=0.5              interview@5 79.4  interview@8 83.8  interview@12 88.8  two-note@5 50.0  two-note@8 71.1  two-note@12 82.9
+graph seeds=3 alpha=0.3 walk_weight=1.0              interview@5 78.6  interview@8 83.4  interview@12 87.5  two-note@5 50.0  two-note@8 65.8  two-note@12 78.9
+graph seeds=3 alpha=0.5 walk_weight=0.25             interview@5 79.7  interview@8 85.2  interview@12 89.7  two-note@5 53.9  two-note@8 73.7  two-note@12 84.2
+graph seeds=3 alpha=0.5 walk_weight=0.5              interview@5 79.0  interview@8 84.2  interview@12 89.0  two-note@5 51.3  two-note@8 72.4  two-note@12 84.2
+graph seeds=3 alpha=0.5 walk_weight=1.0              interview@5 78.8  interview@8 83.3  interview@12 87.1  two-note@5 50.0  two-note@8 64.5  two-note@12 77.6
+graph seeds=3 alpha=0.7 walk_weight=0.25             interview@5 80.0  interview@8 85.1  interview@12 90.4  two-note@5 51.3  two-note@8 73.7  two-note@12 84.2
+graph seeds=3 alpha=0.7 walk_weight=0.5              interview@5 79.5  interview@8 83.7  interview@12 89.5  two-note@5 48.7  two-note@8 69.7  two-note@12 85.5
+graph seeds=3 alpha=0.7 walk_weight=1.0              interview@5 78.6  interview@8 83.4  interview@12 87.8  two-note@5 48.7  two-note@8 67.1  two-note@12 80.3
+graph seeds=5 alpha=0.3 walk_weight=0.25             interview@5 81.3  interview@8 86.4  interview@12 91.1  two-note@5 59.2  two-note@8 75.0  two-note@12 86.8
+graph seeds=5 alpha=0.3 walk_weight=0.5              interview@5 81.3  interview@8 86.2  interview@12 90.2  two-note@5 59.2  two-note@8 72.4  two-note@12 85.5
+graph seeds=5 alpha=0.3 walk_weight=1.0              interview@5 81.3  interview@8 85.2  interview@12 89.4  two-note@5 59.2  two-note@8 71.1  two-note@12 84.2
+graph seeds=5 alpha=0.5 walk_weight=0.25             interview@5 81.3  interview@8 87.0  interview@12 90.4  two-note@5 59.2  two-note@8 75.0  two-note@12 86.8
+graph seeds=5 alpha=0.5 walk_weight=0.5              interview@5 81.3  interview@8 86.4  interview@12 90.1  two-note@5 59.2  two-note@8 75.0  two-note@12 85.5
+graph seeds=5 alpha=0.5 walk_weight=1.0              interview@5 81.3  interview@8 85.5  interview@12 89.3  two-note@5 59.2  two-note@8 72.4  two-note@12 84.2
+graph seeds=5 alpha=0.7 walk_weight=0.25             interview@5 81.3  interview@8 86.8  interview@12 90.4  two-note@5 59.2  two-note@8 77.6  two-note@12 85.5
+graph seeds=5 alpha=0.7 walk_weight=0.5              interview@5 81.3  interview@8 86.6  interview@12 89.5  two-note@5 59.2  two-note@8 75.0  two-note@12 85.5
+graph seeds=5 alpha=0.7 walk_weight=1.0              interview@5 81.3  interview@8 86.4  interview@12 88.8  two-note@5 59.2  two-note@8 72.4  two-note@12 82.9
+graph seeds=8 alpha=0.3 walk_weight=0.25             interview@5 81.3  interview@8 88.6  interview@12 91.8  two-note@5 59.2  two-note@8 77.6  two-note@12 86.8
+graph seeds=8 alpha=0.3 walk_weight=0.5              interview@5 81.2  interview@8 88.6  interview@12 91.8  two-note@5 59.2  two-note@8 77.6  two-note@12 86.8
+graph seeds=8 alpha=0.3 walk_weight=1.0              interview@5 81.2  interview@8 88.6  interview@12 91.4  two-note@5 57.9  two-note@8 77.6  two-note@12 88.2
+graph seeds=8 alpha=0.5 walk_weight=0.25             interview@5 81.3  interview@8 88.6  interview@12 91.5  two-note@5 59.2  two-note@8 77.6  two-note@12 86.8
+graph seeds=8 alpha=0.5 walk_weight=0.5              interview@5 81.5  interview@8 88.6  interview@12 91.4  two-note@5 57.9  two-note@8 77.6  two-note@12 86.8
+graph seeds=8 alpha=0.5 walk_weight=1.0              interview@5 81.6  interview@8 88.6  interview@12 91.3  two-note@5 56.6  two-note@8 77.6  two-note@12 85.5
+graph seeds=8 alpha=0.7 walk_weight=0.25             interview@5 81.3  interview@8 88.6  interview@12 90.9  two-note@5 59.2  two-note@8 77.6  two-note@12 84.2
+graph seeds=8 alpha=0.7 walk_weight=0.5              interview@5 81.5  interview@8 88.6  interview@12 90.9  two-note@5 59.2  two-note@8 77.6  two-note@12 85.5
+graph seeds=8 alpha=0.7 walk_weight=1.0              interview@5 81.8  interview@8 88.6  interview@12 91.0  two-note@5 56.6  two-note@8 77.6  two-note@12 84.2

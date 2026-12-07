@@ -1,0 +1,4 @@
+test: 3275 questions
+flat           R@10 0.837  MRR 0.568  nDCG@10 0.633  ctx@10 0.291  p50 1ms p95 1ms
+graph          R@10 0.823  MRR 0.566  nDCG@10 0.629  ctx@10 0.333  p50 4ms p95 6ms  Δndcg -0.004 [-0.007, -0.002]  Δctx +0.043 [+0.039, +0.047]
+graph-global   R@10 0.825  MRR 0.567  nDCG@10 0.630  ctx@10 0.333  p50 11ms p95 12ms  Δndcg -0.004 [-0.006, -0.001]  Δctx +0.042 [+0.038, +0.046]

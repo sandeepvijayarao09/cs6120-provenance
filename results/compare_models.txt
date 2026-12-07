@@ -1,0 +1,8 @@
+claude-haiku-5-5 done
+claude-sonnet-5-5 done
+claude-opus-5-5 done
+gemma4:e2b done
+claude-haiku-5-5   score 1.32  correct 42%  wrong 10%  interview 1.16  two-note 1.64  p50 5.4s p95 9.0s  $0.0010/answer  
+claude-sonnet-5-5  score 1.35  correct 43%  wrong 8%  interview 1.22  two-note 1.62  p50 4.8s p95 6.5s  $0.0143/answer  (0.03333333333333333, -0.03333333333333333, 0.1)
+claude-opus-5-5    score 1.39  correct 47%  wrong 8%  interview 1.26  two-note 1.66  p50 8.2s p95 14.0s  $0.0337/answer  (0.07333333333333333, -0.006666666666666667, 0.15333333333333332)
+gemma4:e2b         score 0.80  correct 10%  wrong 30%  interview 0.76  two-note 0.88  p50 7.7s p95 11.1s  $0.0000/answer  (-0.52, -0.6333333333333333, -0.41333333333333333)
