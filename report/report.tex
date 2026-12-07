@@ -218,8 +218,11 @@ of Ollama, or a bigger GPU for a larger model.
 \textbf{Notes.} Two Obsidian vaults I wrote: \emph{ML Foundations} (464 notes) and
 \emph{LLM Engineering} (620). 997 are topic notes, 74 are maps of content and 13 are
 hubs. Each topic note has the same layout and frontmatter (title, aliases, level 1--4, branch,
-prerequisites). The vaults are the dataset; they are my own and are hosted as archives that
-\texttt{build\_data.sh} downloads (links in the README). No outside corpus is used.
+prerequisites). The vaults are the dataset; they are my own. \textbf{To obtain it:} the two
+archives (6.7\,MB) are a release of the repository,
+\url{https://github.com/sandeepvijayarao09/cs6120-provenance/releases/tag/data-v1};
+\texttt{build\_data.sh} (run by \texttt{docker run}) downloads and indexes them, and the fixed
+dev/test split ships in \texttt{sb/split.json}. No outside corpus is used.
 
 \textbf{Sections.} 10,584 indexed sections, 2.14M words. Lengths are long-tailed (median
 156 words, 90th percentile 409, max 3,783; Figure~\ref{fig:data}, left), so I kept whole
@@ -240,7 +243,7 @@ the note plus its prerequisites; all but 2 test questions come from a note with 
 The labels are strict: 76 titles exist in both vaults, and retrieving the twin counts as a miss
 (about 1\% of misses).
 
-\textbf{What makes a question hard} (Spearman, test, flat search): well-linked notes are harder
+\textbf{Feature correlation with the label} (Spearman, test, flat search; label = nDCG@10 of the answer note): well-linked notes are harder
 to pin down (degree vs.\ nDCG@10 $\rho=-0.19$), advanced notes easier ($\rho=+0.11$), longer
 questions harder ($\rho=-0.09$).
 

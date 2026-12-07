@@ -61,12 +61,18 @@ Needs Python 3.12 and [Ollama](https://ollama.com).
 ```bash
 python -m venv .venv && .venv/bin/pip install torch -r requirements.txt
 ollama pull gemma4:12b                 # 8 GB; gemma4:e2b (7 GB) for a small laptop
-VAULT_URLS="<vault archive urls>" ./build_data.sh   # downloads the vaults and builds every index
+./build_data.sh                        # downloads the vaults and builds every index
 .venv/bin/uvicorn app:app --port 8011  # open http://localhost:8011
 ```
 
 `build_data.sh` downloads the raw vaults (`sb/download.py`), then ingests and indexes them. It is safe to
-re-run: each step skips work already done. You can also put the vault folders in `data/vaults/` yourself.
+re-run: each step skips work already done.
+
+**Data.** The corpus is two Obsidian vaults of ML notes I wrote, *ML Foundations* (464 notes) and *LLM
+Engineering* (620): 1,084 notes, 10,584 sections, 2.1M words, 4,162 held-out interview questions. They
+are published as the repo's [data-v1 release](https://github.com/sandeepvijayarao09/cs6120-provenance/releases/tag/data-v1)
+(two archives, 6.7 MB), which `sb/download.py` fetches by default. Set `VAULT_URLS` to use other copies, or
+put the vault folders in `data/vaults/` yourself. The dev/test split is fixed in `sb/split.json`.
 
 Settings (environment variables): `LLM_URL` (Ollama, default `http://localhost:11434`), `LLM_MODEL`
 (default `gemma4:12b`), `LLM_THINK=1` for thinking models such as qwen3, `PER_IP_HOUR` and `DAILY_ANSWERS`
@@ -75,9 +81,9 @@ Settings (environment variables): `LLM_URL` (Ollama, default `http://localhost:1
 ## Run with Docker
 
 ```bash
-docker build -t second-brain .
-docker run --network host -v $PWD/data:/app/data -e PORT=8080 second-brain   # Linux, Ollama on the host
-# macOS: docker run -p 8080:8080 -v $PWD/data:/app/data -e LLM_URL=http://host.docker.internal:11434 second-brain
+docker build -t provenance .
+docker run --network host -v $PWD/data:/app/data -e PORT=8080 provenance   # Linux, Ollama on the host
+# macOS: docker run -p 8080:8080 -v $PWD/data:/app/data -e LLM_URL=http://host.docker.internal:11434 provenance
 ```
 
 On first start the container downloads the data and builds the indexes; later starts reuse `data/`.

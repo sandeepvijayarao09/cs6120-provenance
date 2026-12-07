@@ -1,15 +1,18 @@
 """Download the raw data.
 
-The two Obsidian vaults, as .tar.gz or .zip archives, from VAULT_URLS (space-separated URLs).
+The two Obsidian vaults, as .tar.gz or .zip archives. By default they come from the repo's
+GitHub release (data-v1); set VAULT_URLS (space-separated URLs) to use other copies.
 Each archive holds one top folder named after the vault (ml-foundations/, llm-engineering/);
 note ids, and so the eval split, come from that folder name.
 
-Usage: VAULT_URLS="https://.../ml.tar.gz https://.../llm.tar.gz" python -m sb.download
+Usage: python -m sb.download
 """
 import os, tarfile, zipfile
 import requests
 
 VAULTS = "data/vaults"
+RELEASE = "https://github.com/sandeepvijayarao09/cs6120-provenance/releases/download/data-v1"
+DEFAULT_URLS = f"{RELEASE}/ml-foundations.tar.gz {RELEASE}/llm-engineering.tar.gz"
 
 
 def fetch(url, dest):
@@ -22,7 +25,7 @@ def fetch(url, dest):
 
 def main():
     os.makedirs(VAULTS, exist_ok=True)
-    urls = os.environ.get("VAULT_URLS", "").split()
+    urls = os.environ.get("VAULT_URLS", DEFAULT_URLS).split()
     if not urls and not os.listdir(VAULTS):
         raise SystemExit("Set VAULT_URLS, or put the vault folders in data/vaults/")
     for url in urls:

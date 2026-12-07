@@ -9,8 +9,13 @@ import numpy as np
 from sb.retrieve import Brain
 
 
+# The split was drawn once by md5 of each note's id and is saved in split.json, so the released
+# vaults land in the same dev/test split as the reported results.
+SPLIT = json.load(open(__file__.replace("evaluate.py", "split.json")))
+
+
 def split(note):
-    return "dev" if int(hashlib.md5(note.encode()).hexdigest(), 16) % 5 == 0 else "test"
+    return SPLIT.get(note) or ("dev" if int(hashlib.md5(note.encode()).hexdigest(), 16) % 5 == 0 else "test")
 
 
 PREREQS = {}
